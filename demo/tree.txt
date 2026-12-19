@@ -1,0 +1,28 @@
+/0 Curated List/Rocket Knight Adventures (USA).md
+/0 Playing/Phantasy Star IV (USA).md
+/1 US - A,B,C,D,E,F/Dynamite Headdy (USA, Europe).md
+/1 US - A,B,C,D,E,F/Earthworm Jim (USA).md
+/2 Japan - A-Z/Thunder Force IV (Japan).md
+/Platformers/Castlevania - Bloodlines (USA).md
+/Platformers/Contra - Hard Corps (USA, Korea) (En).md
+/Platformers/Ecco the Dolphin (USA, Europe, Korea) (En).md
+/Platformers/Kid Chameleon (USA, Europe).md
+/Platformers/Sonic The Hedgehog 2 (World) (Rev A).md
+/Platformers/Vectorman 2 (USA).md
+/Platformers/Dynamite Headdy (USA, Europe).md
+/Platformers/Earthworm Jim (USA).md
+/Platformers/Rocket Knight Adventures (USA).md
+/Platformers/Comix Zone (Japan) (En,Ja).md
+/Platformers/Shinobi III - Return of the Ninja Master (USA).md
+/Sega - Genesis Mini/Comix Zone (Japan) (En,Ja).md
+/Sega - Genesis Mini/Streets of Rage 2 (USA).md
+/Shinobi/Shinobi III - Return of the Ninja Master (USA).md
+/Treasure/Gunstar Heroes (USA).md
+/Platformers/readme.txt
+/Platformers/Kid Chameleon (USA, Europe).srm
+/Manuals/Sonic 2 manual.pdf
+/Sega CD/Sonic CD (USA)/Sonic CD (USA).cue
+/Sega CD/Sonic CD (USA)/Sonic CD (USA) (Track 01).bin
+/Sega CD/Sonic CD (USA)/Sonic CD (USA) (Track 02).bin
+/Sega CD/Lunar - The Silver Star (USA)/Lunar - The Silver Star (USA).cue
+/Sega CD/Lunar - The Silver Star (USA)/Lunar - The Silver Star (USA) (Track 1).bin

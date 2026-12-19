@@ -1,0 +1,31 @@
+F01.FMS|All the Small Things|Blink-182|Enema of the State|1999|Rock
+F02.FMS|Johnny B. Goode|Chuck Berry|Chuck Berry Is on Top|1958|Rock
+F03.FMS|Fortunate Son|Creedence Clearwater Revival|Willy and the Poor Boys|1969|Rock
+F04.FMS|Dreams|Fleetwood Mac|Rumours|1977|Rock
+F05.FMS|Smells Like Teen Spirit|Nirvana|Nevermind|1991|Rock
+F06.FMS|Killer Queen|Queen|Sheer Heart Attack|1974|Rock
+F07.FMS|Bohemian Rhapsody|Queen|A Night at the Opera|1975|Rock
+F08.FMS|Don't Stop Me Now|Queen|Jazz|1978|Rock
+F09.FMS|Crazy Little Thing|Queen|The Game|1979|Rock
+F10.FMS|Another One Bites the Dust|Queen|The Game|1980|Rock
+F11.FMS|Under Pressure|Queen & David Bowie|Hot Space|1981|Rock
+F12.FMS|Hard to Explain|The Strokes|Is This It|2001|Rock
+F13.FMS|Last Nite|The Strokes|Is This It|2001|Rock
+F14.FMS|12:51|The Strokes|Room on Fire|2003|Rock
+F15.FMS|Reptilia|The Strokes|Room on Fire|2003|Rock
+F16.FMS|You Only Live Once|The Strokes|First Impressions of Earth|2006|Rock
+F17.FMS|And She Was|Talking Heads|Little Creatures|1985|Rock
+F18.FMS|Beat It|Michael Jackson|Thriller|1982|Pop
+F19.FMS|Billie Jean|Michael Jackson|Thriller|1982|Pop
+F20.FMS|Feel Good Inc|Gorillaz|Demon Days|2005|Alternative
+F21.FMS|Get Lucky|Daft Punk|Random Access Memories|2013|Funk & Disco
+F22.FMS|September|Earth, Wind & Fire|The Best of Earth, Wind & Fire Vol. 1|1978|Funk & Disco
+F23.FMS|Blame It On the Boogie|The Jacksons|Destiny|1978|Funk & Disco
+F24.FMS|Get Down On It|Kool & The Gang|Something Special|1981|Funk & Disco
+F25.FMS|Digital Love|Daft Punk|Discovery|2001|Electronic
+F26.FMS|Harder Better Faster|Daft Punk|Discovery|2001|Electronic
+F27.FMS|One More Time|Daft Punk|Discovery|2001|Electronic
+F28.FMS|Something About Us|Daft Punk|Discovery|2001|Electronic
+F29.FMS|Praise You|Fatboy Slim|You've Come a Long Way, Baby|1998|Electronic
+F30.FMS|The Rockafeller Skank|Fatboy Slim|You've Come a Long Way, Baby|1998|Electronic
+F31.FMS|Take Five|Dave Brubeck Quartet|Time Out|1959|Jazz

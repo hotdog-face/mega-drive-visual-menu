@@ -1,0 +1,8 @@
+build/
+src/demo_data.c
+demo/VMENU/
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+._*

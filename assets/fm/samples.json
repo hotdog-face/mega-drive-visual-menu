@@ -1,0 +1,80 @@
+{
+ "rate": 12300,
+ "samples": [
+  {
+   "name": "silence",
+   "offset": 0,
+   "length": 1
+  },
+  {
+   "name": "kick",
+   "offset": 1,
+   "length": 3692
+  },
+  {
+   "name": "snare",
+   "offset": 3693,
+   "length": 3200
+  },
+  {
+   "name": "clap",
+   "offset": 6893,
+   "length": 3692
+  },
+  {
+   "name": "hat",
+   "offset": 10585,
+   "length": 740
+  },
+  {
+   "name": "ohat",
+   "offset": 11325,
+   "length": 3938
+  },
+  {
+   "name": "crash",
+   "offset": 15263,
+   "length": 11687
+  },
+  {
+   "name": "tomhi",
+   "offset": 26950,
+   "length": 3938
+  },
+  {
+   "name": "tomlo",
+   "offset": 32768,
+   "length": 4676
+  },
+  {
+   "name": "cowbell",
+   "offset": 37444,
+   "length": 2708
+  },
+  {
+   "name": "rim",
+   "offset": 40152,
+   "length": 740
+  },
+  {
+   "name": "boom",
+   "offset": 40892,
+   "length": 8612
+  },
+  {
+   "name": "ghost",
+   "offset": 49504,
+   "length": 1478
+  },
+  {
+   "name": "zap",
+   "offset": 50982,
+   "length": 2462
+  },
+  {
+   "name": "kick2",
+   "offset": 53444,
+   "length": 2954
+  }
+ ]
+}
