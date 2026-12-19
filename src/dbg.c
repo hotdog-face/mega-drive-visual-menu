@@ -146,11 +146,18 @@ u16 usb_poll(void) {
         ed_fifo_rd(&v, 1); ed_fifo_rd(&a, 4); ed_fifo_rd(&n, 4);
         ed_cmd_mem_set(v, a, n);
         dbg_hex("memset done", n);
-    } else if (c[1] == 'r') {               /* peek CPU memory: *r + addr32 + len16 -> "PEEK" + bytes */
-        u32 a; u16 n;
-        ed_fifo_rd(&a, 4); ed_fifo_rd(&n, 2);
-        ed_cmd_usb_wr("PEEK", 4);
-        ed_cmd_usb_wr((u8 *) a, n);
+    } else if (c[1] == 'r') {               /* time cart reads: *r + off32 + count16 + len16 -> "TIME" + ms16 + bytes */
+        static u8 kb[512] __attribute__((aligned(4)));
+        u32 off; u16 n, len, i, t0, ms;
+        ed_fifo_rd(&off, 4); ed_fifo_rd(&n, 2); ed_fifo_rd(&len, 2);
+        if (len > 512) len = 512;
+        off &= 0x3FFFF;                     /* only ever the save-state buffer, through the cart */
+        t0 = ed_get_ticks();
+        for (i = 0; i < n; i++) ed_cmd_mem_rd(ADDR_FCI_SST_BF + off, kb, len);
+        ms = ed_get_ticks() - t0;
+        ed_cmd_usb_wr("TIME", 4);
+        ed_cmd_usb_wr((u8 *) &ms, 2);
+        ed_cmd_usb_wr(kb, len);
     } else if (c[1] == 'w') {               /* pattern: *w + mode + level + area% */
         extern u8 pat_mode, pat_level, pat_area;
         u8 b[4];

@@ -32,7 +32,27 @@ pv = os.path.join(ROOT, "assets", "preview")
 for f in sorted(os.listdir(pv)):
     if f.endswith(".VMA"):
         shutil.copyfile(os.path.join(pv, f), os.path.join(out, "lib", "preview", f))
-shutil.copyfile(os.path.join(ROOT, "sd", "VMENU", "USEOS.TXT"), os.path.join(out, "lib", "USEOS.TXT"))
+shutil.copyfile(os.path.join(ROOT, "release", "USEOS.TXT"), os.path.join(out, "lib", "USEOS.TXT"))
+# music and video: the converters, the FM song compiler and the prebuilt video player
+if os.path.isdir(os.path.join(ROOT, "music")):         # the public repo: music/ and video/ inside it
+    MUS, VID = os.path.join(ROOT, "music"), os.path.join(ROOT, "video")
+    SONGC = INST = MIDI = MUS
+else:                                                    # the workshop: md-chip and md-video next door
+    WS = os.path.dirname(ROOT)
+    MUS, VID = os.path.join(WS, "md-chip"), os.path.join(WS, "md-video")
+    SONGC, INST, MIDI = os.path.join(MUS, "disc", "tools"), os.path.join(MUS, "disc", "songs"), MUS
+if not os.path.exists(os.path.join(VID, "build", "player.bin")):
+    import subprocess
+    subprocess.run(["make", "-s", "-C", VID], check=True)
+MEDIA = [(os.path.join(HERE, "mkmusic.py"), "mkmusic.py"), (os.path.join(HERE, "mkfms.py"), "mkfms.py"),
+         (os.path.join(SONGC, "songc.py"), "songc.py"), (os.path.join(SONGC, "mdsong.py"), "mdsong.py"),
+         (os.path.join(INST, "instruments.py"), "instruments.py"), (os.path.join(MIDI, "midi2song.py"), "midi2song.py"),
+         (os.path.join(VID, "tools", "encode.py"), "encode.py"),
+         (os.path.join(VID, "build", "player.bin"), "player.bin"),
+         (os.path.join(ROOT, "assets", "fm", "samples.json"), os.path.join("fm", "samples.json"))]
+os.makedirs(os.path.join(out, "lib", "fm"))
+for src, dst in MEDIA:
+    shutil.copyfile(src, os.path.join(out, "lib", dst))
 z = out + ".zip"
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
     for dp, _, fs in os.walk(out):

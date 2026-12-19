@@ -46,7 +46,8 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CHIP = os.path.join(ROOT, "..", "md-chip")
-KIT_JSON = os.path.join(ROOT, "assets", "fm", "samples.json")
+MUSIC = os.path.join(ROOT, "music")         # the public repo keeps songc.py, mdsong.py and instruments.py here
+KIT_JSON = os.environ.get("VMENU_FM_KIT") or os.path.join(ROOT, "assets", "fm", "samples.json")
 POOL_MAX = 320          # src/fmplay.h FM_POOL
 FM_MAX = 12
 PSG_MAX = 16
@@ -195,7 +196,7 @@ def main():
     a = sys.argv[1:]
     if a[:1] == ["--tables"]:
         return tables(a[1])
-    opt = {"--songc": os.path.join(CHIP, "disc", "tools"), "--inst": None, "--max": None}
+    opt = {"--songc": MUSIC if os.path.isdir(MUSIC) else os.path.join(CHIP, "disc", "tools"), "--inst": None, "--max": None}
     append = False
     rest = []
     i = 0
@@ -223,7 +224,8 @@ def main():
     inst_path = opt["--inst"]
     if not inst_path:
         here = os.path.join(os.path.dirname(os.path.abspath(songs[0])), "instruments.py")
-        inst_path = here if os.path.exists(here) else os.path.join(CHIP, "disc", "songs", "instruments.py")
+        inst_path = here if os.path.exists(here) else os.path.join(MUSIC, "instruments.py") if os.path.isdir(MUSIC) \
+            else os.path.join(CHIP, "disc", "songs", "instruments.py")
     sys.path.insert(0, os.path.dirname(os.path.abspath(inst_path)))
     inst_mod = load_module(inst_path, "instruments")
     inst = {"fm": {n: k for k, n in enumerate(inst_mod.FM)}, "psg": {n: k for k, n in enumerate(inst_mod.PSG)}}
