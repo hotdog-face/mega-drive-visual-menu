@@ -3,9 +3,41 @@
 A box-art menu for the **Mega EverDrive Pro** that runs on the Mega Drive / Genesis itself.
 It replaces the cart's file list with box art, illustrations and game details for every game,
 four themes (Mega Drive JP, Broadcast, Shapes, Sticker), Surprise me and smart lists,
-a screensaver, and a jukebox for songs arranged for the console's FM chip.
+a screensaver, a jukebox, and video that streams from the SD card.
+
+![The Visual Menu on a Mega EverDrive Pro: box art, the screensaver, four themes, save pictures, the jukebox and video](docs/hero.gif)
 
 More, with video: https://www.mitchellv.me/work/mega-drive-menu
+
+## What it looks like
+
+**Box art for every game.** The cover changes as you move, with the publisher and year. C marks a favorite.
+
+![Browsing the Platformers folder in the Mega Drive JP theme](docs/browse.gif)
+
+**Full-screen illustrations** for the screensaver, baked to fit the console's tiles and colors.
+
+![Twelve of the screensaver illustrations as the console shows them](docs/illustrations.png)
+
+**Four themes.** Mega Drive JP above, plus Broadcast, Shapes and Sticker.
+
+![The Broadcast, Shapes and Sticker themes](docs/themes.png)
+
+**Surprise me** spins through the library and lands on something to play.
+
+![Surprise me landing on Shinobi III](docs/surprise.gif)
+
+**Save states you pick by picture** (coming in the next release). The menu draws each save's screen from the save file.
+
+![The Resume screen: three saves wipe in, then the New Game card](docs/resume.gif)
+
+**A jukebox** for recordings and songs arranged for the FM chip, with album art.
+
+![The Jukebox playing a song with its cover and a level meter](docs/jukebox.gif)
+
+**Video that streams from the SD card**, with sound, pause and seeking.
+
+![Sonic Mania's opening playing on the Mega Drive](docs/video.gif)
 
 ## Install (no building needed)
 
