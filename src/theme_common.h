@@ -16,6 +16,7 @@ void disc(Canvas *c, s16 cx, s16 cy, s16 r, u8 col);        /* filled circle */
 s16 hint(Canvas *c, s16 x, u8 letter, u8 col, const char *label);
 s16 hint_start(Canvas *c, s16 x, const char *label);        /* pill-shaped START button */
 void star_fill(Canvas *c, s16 cx, s16 cy, s16 r, u8 col);  /* filled 5-point star */
+void canvas_drop_shadow(Canvas *c, u8 col);                  /* 1 px down-right */
 /* The favorite star's pop (on) or drop (off) animation, 46 tiles at `tile`. */
 void fav_fx_init(u16 tile, u8 col);
 void fav_fx_start(u8 on);

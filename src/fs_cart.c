@@ -12,6 +12,10 @@ static u8 name_buf[NAME_MAX + 2] __attribute__((aligned(4)));
 #define SCAN_BATCH 20
 
 u8 fs_init(void) {
+    /* Stop the Mega-CD sub-CPU, like Krikzz's OS on every start (krikzz-os.dat 0xCE10/0xD008: clr.w 0xA12000;
+     * the cart answers there). After Reset from a CD game it is still running the game's CD program, and
+     * this menu then hung on a purple dot screen. */
+    *(volatile u16 *) 0xA12000 = 0;
     return ed_init();
 }
 

@@ -572,18 +572,25 @@ def tile_err(T, pal):
     return d.min(2).sum(1)
 
 
-def soften_covered(img, r=4.0):
+def soften_covered(img, r=None):
     """Broadcast dims the rail, top strip and band to about a quarter: blur them (soft focus) so a small
     share of the 450-tile budget covers them smoothly and the rest goes to the clear window.
     (Before 2026-12-17 they were flat 8x8 colour blocks, which showed as squares.)"""
+    r = SOFT_R if r is None else r
+    if r <= 0:
+        return img
     blur = img.filter(ImageFilter.GaussianBlur(r))
+    if DARK < 1:                      # bake the panel's darkness into the art (BC_DIM 3: no checker on the cart)
+        blur = ImageEnhance.Brightness(blur).enhance(DARK)
     m = Image.new("L", img.size, 255)
     ImageDraw.Draw(m).rectangle((WIN[0] + 4, WIN[1] + 4, WIN[2] + 8, WIN[3] - 5), fill=0)
     m = m.filter(ImageFilter.GaussianBlur(3))
     return Image.composite(blur, img, m)
 
 
-COVER_TILES = 70      # of the 450 Broadcast tiles, for the covered parts
+COVER_TILES = int(os.environ.get("KEYART_COVER", "70"))  # of the 450 Broadcast tiles, for the covered parts
+SOFT_R = float(os.environ.get("KEYART_SOFT", "4"))      # blur under the rail/band (0: none)
+DARK = float(os.environ.get("KEYART_DARK", "0.55"))      # brightness baked under the rail/band
 SAVE_TILES = 1100     # the screensaver loads one picture at a time (src/attract.c T_ART)
 
 
@@ -881,8 +888,11 @@ def broadcast_view(im):
     a = np.asarray(im.convert("RGB"), np.float32).copy()
     yy, xx = np.mgrid[0:224, 0:320]
     cov = ~((xx >= WIN[0]) & (yy >= WIN[1]) & (yy < WIN[3]))
-    a[cov] *= 0.5
-    a[cov & ((xx + yy) % 2 == 0)] = 0
+    if os.environ.get("KEYART_VIEW") == "shadow":      # BC_DIM 3: shadow only, no checker
+        a[cov] *= 0.6
+    else:
+        a[cov] *= 0.5
+        a[cov & ((xx + yy) % 2 == 0)] = 0
     out = Image.fromarray(a.astype(np.uint8))
     dr = ImageDraw.Draw(out)
     dr.rectangle((4, 24 + 15 * 3, 132, 24 + 15 * 3 + 12), fill=(200, 255, 0))   # the lime label

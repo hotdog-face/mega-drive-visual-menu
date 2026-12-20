@@ -138,3 +138,24 @@ void fav_fx_frame(s16 cx, s16 cy, u8 pal) {
     }
     fx_t++;
 }
+
+/* A 1-pixel drop shadow (down and right) in `col` under everything drawn so far.
+ * Walks backwards so a pixel only ever reads pixels it has not changed yet. */
+void canvas_drop_shadow(Canvas *c, u8 col) {
+    s16 w = c->wt * 8, h = c->ht * 8, x, y;
+    u16 bpl = c->wt * 4;
+    for (y = h - 1; y >= 0; y--) {
+        u8 *row = c->buf + y * bpl, *up = row - bpl;
+        for (x = w - 1; x >= 0; x--) {
+            u8 *p = row + (x >> 1), sh = (x & 1) ? 0 : 4, n = 0;
+            if ((*p >> sh) & 15) continue;
+            if (x > 0) {
+                u8 lx = x - 1, ls = (lx & 1) ? 0 : 4;
+                n |= (row[lx >> 1] >> ls) & 15;
+                if (y > 0) n |= (up[lx >> 1] >> ls) & 15;
+            }
+            if (y > 0) n |= (up[x >> 1] >> sh) & 15;
+            if (n) *p = (*p & ~(15 << sh)) | (col << sh);
+        }
+    }
+}

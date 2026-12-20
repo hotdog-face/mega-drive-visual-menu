@@ -73,6 +73,8 @@ static void set_keys(const u16 *k) {
 }
 
 static void init(void) {
+    flash_x = 232;                                /* letter-jump badge: over the cover */
+    flash_y = 92;
     u16 i;
     vdp_display(0);
     *(vu16 *) 0xC00004 = 0x8C81;                 /* H40, no shadow */
@@ -317,6 +319,7 @@ static void box_frame(void) {
         return;
     case B_LOAD:
         if (!vma_step(box_base, BOX_MAX)) return;
+        if (!vma_complete(BOX_MAX)) { box = B_IDLE; return; }   /* closed mid-load: keep the one shown */
         if (vma.w <= 14 && vma.h <= 19) {
             vblank_once = box_swap;         /* (no push-in: speed pass) */
         }

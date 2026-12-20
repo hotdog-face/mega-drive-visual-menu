@@ -40,6 +40,8 @@ static u8 box_slot, snap_slot, load_slot;   /* tile slots in use; 0xFF = none sh
 static const Ramp on_label = {0, 10, 4, 5};
 
 static void init(void) {
+    flash_x = 136;                                /* letter-jump badge: above the list */
+    flash_y = 88;
     u16 i, x, y;
     Canvas c = cv(5, 5);
     vdp_display(0);
@@ -282,6 +284,7 @@ static void stk_frame(void) {
         return;
     case S_BOX:
         if (!vma_step(slot_tile[load_slot], 376)) return;
+        if (!vma_complete(376)) { stk = S_SHOW; return; }       /* closed mid-load: keep what is shown */
         vblank_once = box_swap;
         stk = S_BOX2;
         return;
@@ -299,6 +302,7 @@ static void stk_frame(void) {
         return;
     case S_SNAP:
         if (!vma_step(slot_tile[load_slot], 376)) return;
+        if (!vma_complete(376)) { stk = S_SHOW; return; }
         vblank_once = snap_swap;
         stk = S_SHOW;
         return;

@@ -52,6 +52,7 @@ extern Vma vma;
 u8 vma_open(const char *kind);
 u8 vma_open_path(const u8 *file);
 u8 vma_step(u16 tile, u16 max_tiles);       /* pieces while the frame has time; 1 = done */
+u8 vma_complete(u16 max_tiles);             /* after "done": 1 if every tile came in (not closed early) */
 u8 vma_map_step(void);                      /* next piece of the map; 1 = map in */
 u8 load_time(void);                         /* 1 while this frame has time for more loading */
 void vma_close(void);
@@ -67,6 +68,8 @@ void plane_fill(u16 plane, u16 x, u16 y, u16 w, u16 h, u16 entry);
 /* plane_put for a picture whose tile t is at first + (off + t) % size. */
 void plane_put_ring(u16 plane, s16 x, s16 y, u16 pal, u16 first, u16 size, u16 off,
                     u8 (*prio)(s16 tx, s16 ty));
+void ring_bake(s16 x, s16 y, u16 pal, u16 first, u16 size, u16 off, s16 pcol, s16 prow0, s16 prow1);
+void plane_copy(u16 plane, s16 x, s16 y, const u16 *src, u16 w, u16 h);   /* entries from ring_bake, fast */
 
 /* ------------------------------------------------------------------ palettes
  * 64 colours with a current and a target value; pal_step() moves every
@@ -95,6 +98,7 @@ u16 mix_rgb(u16 a, u16 b, u16 k);              /* k/4 of the way from a to b */
  * A short message at the top of the screen ("Saved: Landstalker"). */
 void toast(const u8 *s);
 void toast_frame(u16 tile, u8 pal, const u8 *ramp, u8 bg);
+extern s16 flash_x, flash_y;                /* letter-jump badge position (set by each theme's init) */
 
 /* ------------------------------------------------------------------ themes */
 enum { R_DIR = 1, R_LIST = 2, R_SEL = 4, R_FAV = 8 };   /* R_FAV alone: only the favorite mark changed */

@@ -411,6 +411,14 @@ u8 vma_step(u16 tile, u16 max_tiles) {
     return 0;
 }
 
+/* After vma_step says done: 1 if the picture really is all in. The reader is
+ * shared: moving the cursor, Settings or the screensaver close it mid-load, and
+ * a half-loaded picture shows tiles of older ones (scrambled art). */
+u8 vma_complete(u16 max_tiles) {
+    u16 n = vma.ntiles < max_tiles ? vma.ntiles : max_tiles;
+    return vma.w && n && vma.sent >= n;
+}
+
 /* The next up to `max` (and 16) tiles into scratch[]; 0 at the end. The map
  * must be in first (vma_map_step). */
 u16 vma_read(u16 max) {
@@ -467,6 +475,43 @@ void plane_put_ring(u16 plane, s16 x, s16 y, u16 pal, u16 first, u16 size, u16 o
             }
             if (prio && prio(x + tx, y + ty)) e |= 0x8000;
             VDP_DATA16 = e;
+        }
+    }
+}
+
+/* Turns vma.map into finished plane entries in place (ring tiles, colours,
+ * priority for columns >= pcol and rows prow0 to prow1 - 1 of the plane, the
+ * picture at x, y), so plane_copy can send them in the blank. */
+void ring_bake(s16 x, s16 y, u16 pal, u16 first, u16 size, u16 off, s16 pcol, s16 prow0, s16 prow1) {
+    u16 tx, ty, w = vma.w, base = pal + first, sp = vma.sparse;
+    u16 *p = vma.map;
+    for (ty = 0; ty < vma.h; ty++) {
+        u16 hi = (y + ty >= prow0 && y + ty < prow1) ? 0x8000 : 0;
+        for (tx = 0; tx < w; tx++, p++) {
+            u16 m = *p, e = 0, t;
+            if (!(sp && !m)) {
+                t = (m & 0x7FF) + off;
+                if (t >= size) t -= size;
+                e = (m & 0xF800) + base + t;
+            }
+            if (hi && x + (s16) tx >= pcol) e |= 0x8000;
+            *p = e;
+        }
+    }
+}
+
+#define MV4 "move.l (%0)+,(%1)\n\t" "move.l (%0)+,(%1)\n\t" "move.l (%0)+,(%1)\n\t" "move.l (%0)+,(%1)\n\t"
+/* Sends w x h finished entries to a plane at x, y: 40 wide goes 20 longs a row
+ * unrolled (a full screen in about 12k cycles, inside the blank). */
+void plane_copy(u16 plane, s16 x, s16 y, const u16 *src, u16 w, u16 h) {
+    u16 ty, tx;
+    for (ty = 0; ty < h; ty++) {
+        if (y + ty < 0 || y + ty >= 32) { src += w; continue; }
+        VDP_CTRL32 = VRAM_WR(plane + ((y + ty) * 64 + x) * 2);
+        if (w == 40) {
+            __asm__ volatile (MV4 MV4 MV4 MV4 MV4 : "+a" (src) : "a" ((vu32 *) 0xC00000) : "memory");
+        } else {
+            for (tx = 0; tx < w; tx++) VDP_DATA16 = *src++;
         }
     }
 }
@@ -551,6 +596,7 @@ void toast(const u8 *s) {
 
 #define FLASH_T 1664                    /* 36 tiles, free in every theme */
 static u8 flash_ch, flash_t, flash_dirty;   /* the big letter of a letter jump */
+s16 flash_x, flash_y;                       /* where it pops up: each theme puts it over its art, off the list */
 static void flash_frame(u8 pal, const u8 *ramp, u8 bg) {
     Canvas c;
     u8 s[2];
@@ -567,9 +613,9 @@ static void flash_frame(u8 pal, const u8 *ramp, u8 bg) {
         canvas_upload(&c, FLASH_T);
         flash_dirty = 0;
     }
-    y = 88 + (flash_t > 32 ? (flash_t - 32) * 3 : 0);  /* pops up into place */
+    y = flash_y + (flash_t > 32 ? (flash_t - 32) * 3 : 0);  /* pops up into place */
     if (flash_t < 5) y -= (5 - flash_t) * 4;
-    spr_canvas(&c, 136, y, FLASH_T, SPR_PRIO | SPR_PAL(pal));
+    spr_canvas(&c, flash_x, y, FLASH_T, SPR_PRIO | SPR_PAL(pal));
     flash_t--;
 }
 
@@ -1415,12 +1461,24 @@ int main(void) {
     vlog(boot_combo ? "boot after START+DOWN" : "boot", 0, 0, 0);
     settings_load();
     snd_init();
+#ifdef BOOT_DIAG
+    vlog("diag vdp-init-done", 0, 0, 0);
+#endif
     intro();
+#ifdef BOOT_DIAG
+    vlog("diag intro-done", 0, 0, 0);
+#endif
     lists_load();
+#ifdef BOOT_DIAG
+    vlog("diag lists-loaded", 0, 0, 0);
+#endif
     launch_credit();
     str_copy(path, (const u8 *) "/", PATH_MAX);
     use_theme(theme_idx, 0);
     if (!resume_load()) open_dir(0);
+#ifdef BOOT_DIAG
+    vlog("diag root-open", 0, 0, 0);
+#endif
     if (T->loading && rest_wait) {      /* fade in on the first picture, not on a black backdrop */
         u16 n = 400;                    /* display off: no vsync to wait for (its flag stays set) */
         rest_wait = 0;

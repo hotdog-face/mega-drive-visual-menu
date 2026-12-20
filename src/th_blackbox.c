@@ -143,6 +143,8 @@ static void cover_back(s16 c0, s16 r0, s16 w, s16 h) {
 }
 
 static void init(void) {
+    flash_x = 48;                                /* letter-jump badge: over the cover, left of the list */
+    flash_y = 92;
     u16 i;
     vdp_display(0);
     *(vu16 *) 0xC00004 = 0x8C81;                 /* H40, no shadow */
@@ -361,6 +363,7 @@ static void box_frame(void) {
         return;
     case X_LOAD:
         if (!vma_step(box_base, BOX_MAX)) return;
+        if (!vma_complete(BOX_MAX)) { box = X_IDLE; return; }   /* closed mid-load: keep the one shown */
         vblank_once = vma.w && vma.w <= BOX_W && vma.h <= BOX_H ? box_swap : box_clear;
         box = X_SHOW;
         return;

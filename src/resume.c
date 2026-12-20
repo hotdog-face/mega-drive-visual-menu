@@ -195,6 +195,64 @@ static u16 rgb_dist(u16 a, u16 b) {
     return (u16) (dr * dr * 3 + dg * dg * 4 + db * db * 2);
 }
 
+/* Krikzz's in-game save sometimes leaves something else in VRAM where the sprite table goes (Shinobi III's
+ * "before your last load/save" states); the game rebuilds it from its RAM copy every frame, so it plays fine
+ * but the picture would have no sprites. When VRAM gives 2 or fewer, look for the game's own list in its
+ * 64 KB of RAM (state offset 0): entry 0 links to 1 and entry 1 to 2, the links never repeat or run past
+ * the limit, and the list ends with link 0. The longest such list of 6 or more is used. */
+static u16 ram_chain(u16 a, u8 maxn) {
+    u8 e[8], seen[80];
+    u16 n = 0, k = 0, i;
+    for (i = 0; i < 80; i++) seen[i] = 0;
+    for (;;) {
+        u8 link;
+        if ((u32) a + k * 8 + 8 > 0x10000) return 0;
+        fs_peek(SB, (u32) a + k * 8, e, 8);
+        link = e[3] & 0x7F;
+        n++;
+        if (!link) return n;
+        if (link >= maxn || seen[link]) return 0;
+        seen[link] = 1;
+        k = link;
+    }
+}
+
+static void ram_sprites(void) {
+    u8 *buf = scratch + 1024;                   /* rowbuf: free until drawing starts */
+    u8 maxn = h40 ? 80 : 64;
+    u32 off;
+    u16 best = 0, best_n = 5, i;
+    for (off = 0; off < 0x10000; off += 496) {
+        u16 len = (off + 512 > 0x10000) ? (u16) (0x10000 - off) : 512;
+        fs_peek(SB, off, buf, len);
+        for (i = 0; i + 12 <= len && i < 496; i += 2) {
+            if ((buf[i + 3] & 0x7F) == 1 && (buf[i + 11] & 0x7F) == 2) {
+                u16 n = ram_chain((u16) (off + i), maxn);
+                if (n > best_n) { best_n = n; best = (u16) (off + i); }
+            }
+        }
+    }
+    if (best_n < 6) return;
+    {
+        u8 e[8];
+        u16 k = 0;
+        nsp = 0;
+        while (nsp < maxn) {
+            u8 link;
+            fs_peek(SB, (u32) best + k * 8, e, 8);
+            link = e[3] & 0x7F;
+            sp_y[nsp] = (s16) ((((u16) e[0] << 8) | e[1]) & 0x3FF) - 128;
+            sp_w[nsp] = ((e[2] >> 2) & 3) + 1;
+            sp_h[nsp] = (e[2] & 3) + 1;
+            sp_a[nsp] = ((u16) e[4] << 8) | e[5];
+            sp_x[nsp] = (s16) ((((u16) e[6] << 8) | e[7]) & 0x1FF) - 128;
+            nsp++;
+            if (!link) break;
+            k = link;
+        }
+    }
+}
+
 static void state_setup(const u8 *base) {
     u16 i, cnt[4] = {0, 0, 0, 0};
     const u8 *st = scratch + 4000;          /* regs, CRAM, VSRAM (0x240 bytes), before the cache uses it */
@@ -241,6 +299,7 @@ static void state_setup(const u8 *base) {
             k = link;
         }
     }
+    if (nsp <= 2) ram_sprites();
     /* which palette lines the screen uses most (by name table cells + sprite cells) */
     {
         u16 x, y;

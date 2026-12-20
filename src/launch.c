@@ -75,6 +75,10 @@ void reset_reload(void) {
     asm volatile("move.w #0x2700, %sr");
     *(vu16 *) 0xC00004 = 0x8104;                    /* display off */
     for (n = 0; n < 4096 && (EDIO->FIFOSTAT & FIFO_RXF_MSK); n++) (void) EDIO->FIFODATA;
+    /* mount the SD first: after Reset from a Mega-CD game the cart has it unmounted (file ops fail 0x0C) */
+    EDIO->FIFODATA = '+'; EDIO->FIFODATA = '+' ^ 0xFF; EDIO->FIFODATA = 0xC0; EDIO->FIFODATA = 0xC0 ^ 0xFF;
+    EDIO->FIFODATA = '+'; EDIO->FIFODATA = '+' ^ 0xFF; EDIO->FIFODATA = 0x10; EDIO->FIFODATA = 0x10 ^ 0xFF;
+    for (n = 0; n < 2; ) if (EDIO->FIFOSTAT & FIFO_RXF_MSK) { (void) EDIO->FIFODATA; n++; }
     EDIO->FIFODATA = '+'; EDIO->FIFODATA = '+' ^ 0xFF; EDIO->FIFODATA = 0xC9; EDIO->FIFODATA = 0xC9 ^ 0xFF;
     P(1);                                           /* FA_READ */
     P(0); P(15);                                    /* "MEGA/megaos.dat" */
@@ -469,7 +473,11 @@ static u8 launch_cd(const u8 *path) {
     resp = save_registry();
     if (resp) return resp;
     launch_note = (const u8 *) "Starting...";
-    launch_keep_os = 1;                 /* its saves go through Krikzz's menu on Reset */
+#ifdef CD_KEEP_OS
+    launch_keep_os = 1;                 /* old behaviour: Krikzz's menu on Reset, it writes the saves */
+#else
+    launch_keep_os = 0;                 /* Reset → this menu (verified 12-19, Popful Mail x2); os_writeback writes cd saves */
+#endif
     return chain_os();
 }
 
@@ -907,8 +915,8 @@ u8 launch_native(const u8 *path) {
  * Others: MEGA/gamedata/<rom>/bram.srm from save RAM, cut to the power-of-2
  * size that holds its last used 8 KB block (blank = 0, or 0xFF for type 6).
  * CD: cd-cart.srm (256 KB from save RAM, if reg[0x425]) and cd-bram.brm (8 KB
- * from ADDR_FCI_BRM_CD, if reg[0x424]); the shared files (flags 0) are left to
- * his OS. Unlike his, a file is written only when the RAM differs from it and
+ * from ADDR_FCI_BRM_CD, if reg[0x424]); with a flag 0 they go to gamedata/cd-shared
+ * like his (7A22/79EC). Unlike his, a file is written only when the RAM differs from it and
  * is not blank, and the old file is kept as <name>.bak. */
 #define PEND_OS     0x564D4F53      /* VMOS */
 #define BRAM_OS_MAX 0x40000         /* ADDR_FCI_DBUF holds 256 KB */
@@ -976,8 +984,12 @@ static u8 os_writeback(void) {
     dbg_hex("os wb cfg", cfg);
     if (!cfg) return 0;
     if (cfg == 10) {
-        if (reg[0x425]) done |= region_save(rom, "/cd-cart.srm", "/cd-cart.bak", ADDR_FCI_BRAM, 0x40000);
-        if (reg[0x424]) done |= region_save(rom, "/cd-bram.brm", "/cd-bram.bak", ADDR_FCI_BRM_CD, 0x2000);
+        /* like his: per-game files when the flag is set, else MEGA/gamedata/cd-shared; mapper 4: no BRAM file */
+        const u8 *shared = (const u8 *) "cd-shared";
+        done |= region_save(reg[0x425] && reg[0x413] != 4 ? rom : shared,
+                            "/cd-cart.srm", "/cd-cart.bak", ADDR_FCI_BRAM, 0x40000);
+        if (reg[0x413] != 4)
+            done |= region_save(reg[0x424] ? rom : shared, "/cd-bram.brm", "/cd-bram.bak", ADDR_FCI_BRM_CD, 0x2000);
         return done;
     }
     fill = cfg == 6 ? 0xFF : 0;

@@ -48,16 +48,28 @@ static u16 shown_off, shown_n, new_off, new_n;
 static u8 shown_box, hard;
 static u8 hero_box;             /* fallback: box art instead of a full-screen shot */
 
-static u8 hero_prio(s16 tx, s16 ty) {
-    return tx >= RAIL && ty >= TOP && ty < BAND;
-}
+/* the picture is high priority (no shadow) in the clear window: columns >= RAIL, rows TOP to BAND - 1 (hero_swap) */
 
 static void init(void) {
+    flash_x = 208;                                /* letter-jump badge: in the clear window, right of the list */
+    flash_y = 80;
     u16 i;
+#ifndef BC_NOSH
+#define BC_NOSH 0
+#endif
+#ifndef BC_DIM
+#define BC_DIM 3                                 /* 12-19: shadow only + text drop shadow; art bakes the panel darkness */
+#endif
+#if BC_DIM == 1 || BC_DIM == 3                   /* shadow only: no pattern (3: + text shadow) */
+    static const u32 check[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+#elif BC_DIM == 2                                /* every other line: reads as scanlines */
+    static const u32 check[8] = {0x55555555, 0, 0x55555555, 0, 0x55555555, 0, 0x55555555, 0};
+#else                                            /* 1-pixel checker */
     static const u32 check[8] = {0x50505050, 0x05050505, 0x50505050, 0x05050505,
                                  0x50505050, 0x05050505, 0x50505050, 0x05050505};
+#endif
     vdp_display(0);
-    *(vu16 *) 0xC00004 = 0x8C89;                 /* H40 + shadow/highlight */
+    *(vu16 *) 0xC00004 = BC_NOSH ? 0x8C81 : 0x8C89;  /* H40 + shadow/highlight */
     *(vu16 *) 0xC00004 = 0x8700;                 /* backdrop: colour 0 (black) */
     for (i = 0; i < 64; i++) pal_now(i, 0);
     for (i = 0; i < 16; i++) pal_now(i, ui_pal[i]);
@@ -131,6 +143,9 @@ static void draw_row(u16 idx) {
     u8 fav = entry_is_fav(e);
     canvas_clear(&c, 0);
     row_text(&c, e, e->is_dir ? white : light, &f_list, 3, fav, 6);
+#if BC_DIM == 3
+    canvas_drop_shadow(&c, 5);                   /* black: holds the text up on the lighter rail */
+#endif
     clean_name(e, name, sizeof (name));
     w = text_width(&f_list, name, NAME_MAX) + (e->is_dir || fav ? 20 : 8);
     canvas_upload(&c, T_ROWS + (idx % NSLOT) * 32);
@@ -264,17 +279,17 @@ static void draw_hints(u8 key) {
  * to overwrite them, the screen goes black for just that last part (a frame or
  * two, loaded flat out). Then map and colours change in one blank. */
 
+/* Colours first, while the blank lasts, then the map top to bottom: the map
+ * takes longer than the blank, but it stays ahead of the beam, so no frame shows
+ * the new picture in the old colours (it did for 2-3 frames when the map went first). */
+static s16 hero_x, hero_y;                   /* where the baked map goes */
 static void hero_swap(void) {
     u16 i;
+    if (hero_box) for (i = 0; i < 48; i++) pal_now(16 + i, vma.pal[i]);
+    else for (i = 0; i < 32; i++) pal_now(32 + i, vma.pal[i]);
+    pal_commit();
     if (hero_box || shown_box) plane_fill(VRAM_PLANE_B, 0, 0, 40, 28, 0);
-    if (hero_box) {
-        u16 x = RAIL + (40 - RAIL - vma.w) / 2, y = (BAND - vma.h) / 2;
-        plane_put_ring(VRAM_PLANE_B, x, y, 1 << 13, T_HERO, HERO_MAX, new_off, hero_prio);
-        for (i = 0; i < 48; i++) pal_now(16 + i, vma.pal[i]);
-    } else {
-        plane_put_ring(VRAM_PLANE_B, 0, 0, 2 << 13, T_HERO, HERO_MAX, new_off, hero_prio);
-        for (i = 0; i < 32; i++) pal_now(32 + i, vma.pal[i]);
-    }
+    plane_copy(VRAM_PLANE_B, hero_x, hero_y, vma.map, vma.w, vma.h);   /* baked in H_LOAD */
     shown_off = new_off;
     shown_n = new_n;
     shown_box = hero_box;
@@ -343,6 +358,17 @@ static void hero_frame(void) {
         } else if (!hero_slice()) {
             return;
         }
+        if (vma.sent < new_n) {
+            /* the reader was closed mid-load (cursor moved, Settings, screensaver):
+             * keep what is on screen; after a hard start that is black, so load again */
+            hero = hard ? H_FADE : H_IDLE;
+            return;
+        }
+        if (hero_box) {
+            hero_x = RAIL + (40 - RAIL - vma.w) / 2;
+            hero_y = (BAND - vma.h) / 2;
+        } else hero_x = hero_y = 0;
+        ring_bake(hero_x, hero_y, (hero_box ? 1 : 2) << 13, T_HERO, HERO_MAX, new_off, RAIL, TOP, BAND);
         vblank_once = hero_swap;
         hero = H_SHOW;
         return;
