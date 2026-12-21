@@ -10,11 +10,13 @@ Source code: https://github.com/hotdog-face/mega-drive-visual-menu
 
 - A **Mega EverDrive Pro** with its SD card set up as usual (the `MEGA` folder from Krikzz's
   OS download on it). Other EverDrives (X3, X5, X7) won't work.
-- A computer (Mac, Windows or Linux) with **Python 3.9 or newer**, and two Python packages:
+- A computer (Mac, Windows or Linux) with **Python 3.9 or newer**. The box art also needs two
+  Python packages, Pillow and NumPy: if they're missing, the setup offers to install them for you
+  (into `work/pyenv` next to it, nothing else changes). Or install them yourself first:
 
       python3 -m pip install pillow numpy
 
-  (On Windows, use `py` instead of `python3`.)
+  (On Windows, use `py` instead of `python3`.) Without them games still start, just without art.
 - An internet connection the first time, to download box art and game details.
 - For your own music and videos: **ffmpeg** (see below).
 

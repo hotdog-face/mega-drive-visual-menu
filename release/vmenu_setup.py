@@ -21,7 +21,8 @@ card's MEGA folder is copied to backups/ next to this script.
 
 Art comes from the libretro-thumbnails project and game details from the LaunchBox games
 database, downloaded on this computer the first time (and cached for next time).
-Needs Python 3.9+ with Pillow and numpy:  python3 -m pip install pillow numpy
+Needs Python 3.9+. The art also needs Pillow and NumPy: if they're missing, the setup offers to
+install them into work/pyenv next to this script (nothing else on your computer changes).
 music and video also need ffmpeg; MIDI songs also need pretty_midi (python3 -m pip install pretty_midi).
 """
 import argparse
@@ -107,6 +108,76 @@ def install_menu(mega):
     with open(MENU, "rb") as f:
         write_verified(f.read(), os_path)
     say("Installed the Visual Menu as MEGA/megaos.dat")
+
+
+# ------------------------------------------------------------------ Python packages
+PYENV = os.path.join(WORK, "pyenv")
+
+
+def have_art_packages():
+    try:
+        import PIL.Image  # noqa: F401
+        import numpy  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def ensure_art_packages(required):
+    """Pillow and NumPy make the art. If they're missing, offer to install them into work/pyenv
+    (a private Python environment next to this script) and run again from there. Returns False if
+    they're still missing and the caller can carry on without art; exits if `required`."""
+    if have_art_packages():
+        return True
+    in_pyenv = os.path.abspath(sys.prefix) == os.path.abspath(PYENV)
+    py = os.path.join(PYENV, "Scripts", "python.exe") if os.name == "nt" else os.path.join(PYENV, "bin", "python3")
+    if not in_pyenv and os.path.exists(py):  # installed on an earlier run: use it
+        restart_in(py)
+    howto = ("Install them yourself with:  python3 -m pip install pillow numpy\n"
+             "(Windows: py -m pip install pillow numpy), then run this again.")
+    if not in_pyenv and sys.stdin.isatty():
+        say("The art needs two Python packages that aren't installed here: Pillow and NumPy.")
+        try:
+            ans = input("Install them now, just for the Visual Menu setup (work/pyenv, about 60 MB)? [Y/n] ")
+        except EOFError:
+            ans = "n"
+            print()
+        if ans.strip().lower() in ("", "y", "yes"):
+            import subprocess
+            try:
+                if not os.path.exists(py):
+                    subprocess.check_call([sys.executable, "-m", "venv", PYENV])
+                subprocess.check_call([py, "-m", "pip", "install", "--disable-pip-version-check", "-q", "pillow", "numpy"])
+            except (subprocess.CalledProcessError, OSError) as e:
+                say(f"Couldn't install them ({e}).")
+                say(howto)
+            else:
+                say("Installed. Carrying on...")
+                restart_in(py)
+    else:
+        say("Pillow and NumPy aren't installed, so there's no art this time.")
+        say(howto)
+    if required:
+        sys.exit(1)
+    return False
+
+
+def restart_in(py):
+    """Run this same command again with the Python in work/pyenv."""
+    sys.stdout.flush()
+    if os.name == "nt":  # execv doesn't replace the process on Windows
+        import subprocess
+        sys.exit(subprocess.call([py] + sys.argv))
+    os.execv(py, [py] + sys.argv)
+
+
+def card_basics(card):
+    """What the menu needs to start games, art or not: the VMENU folder (it writes there before every
+    launch) and USEOS.TXT (games that start through Krikzz's menu)."""
+    os.makedirs(os.path.join(card, "VMENU"), exist_ok=True)
+    useos = os.path.join(card, "VMENU", "USEOS.TXT")
+    if not os.path.exists(useos):
+        shutil.copyfile(os.path.join(HERE, "lib", "USEOS.TXT"), useos)
 
 
 # ------------------------------------------------------------------ art
@@ -367,6 +438,7 @@ def fm_compile(song_py):
 def cmd_music(card, paths, title=None, artist=None, album="", year="", genre="", seconds=0, patches=None):
     import subprocess
     import tempfile
+    ensure_art_packages(required=True)
     import mkmusic
     import vmart
     need_ffmpeg()
@@ -458,6 +530,7 @@ def video_art(frame, title, sub):
 def cmd_video(card, paths, title=None, folder="Videos", mode="h32", fps=15, rate=150):
     import subprocess
     import tempfile
+    ensure_art_packages(required=True)
     from PIL import Image
     need_ffmpeg()
     check_card(card)
@@ -541,13 +614,19 @@ def cmd_check(card):
     ours = is_ours(os.path.join(mega, "megaos.dat"))
     say("Menu: " + ("Visual Menu" if ours else "Krikzz's menu"))
     say("Krikzz's menu kept as krikzz-os.dat: " + ("yes" if os.path.isfile(os.path.join(mega, "krikzz-os.dat")) else "no"))
-    say("VMENU folder: " + ("yes" if os.path.isdir(os.path.join(card, "VMENU")) else "no"))
+    vm = os.path.isdir(os.path.join(card, "VMENU"))
+    say("VMENU folder: " + ("yes" if vm else "no"))
+    if ours and not vm:
+        say("Without VMENU the Visual Menu can't start games. Run: python3 vmenu_setup.py update " + card)
+    say("Pillow and NumPy (for the art): " + ("yes" if have_art_packages() else
+        "yes, in work/pyenv" if os.path.isdir(PYENV) else "no"))
 
 
 def cmd_install(card, jobs, menu_only=False):
     mega = check_card(card)
     backup(card, mega)
     install_menu(mega)
+    card_basics(card)
     if not menu_only:
         cmd_update(card, jobs, check=False)
     tidy(card)
@@ -557,9 +636,14 @@ def cmd_install(card, jobs, menu_only=False):
 def cmd_update(card, jobs, check=True):
     if check:
         check_card(card)
-    art = make_art(card, jobs)
-    copy_art(art, card)
+    # lists first: they need nothing extra, and with them (and VMENU) every game starts
+    card_basics(card)
     build_lists(card)
+    if ensure_art_packages(required=False):
+        art = make_art(card, jobs)
+        copy_art(art, card)
+    else:
+        say("Games will start, but without box art. Run update again once Pillow and NumPy are installed.")
     tidy(card)
 
 
